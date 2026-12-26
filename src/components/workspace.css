@@ -1,0 +1,82 @@
+/* Workspace and edition review only. */
+.ws-page,.ws-review { --tint:var(--soft); overflow-wrap:anywhere; }
+.ws-head,.ws-head-actions,.baseline-tools,.ws-links,.req-actions,.ws-filters { display:flex; align-items:center; gap:.6rem; }
+.ws-head { align-items:flex-start; justify-content:space-between; gap:1rem; margin-block-end:1rem; }
+.ws-head h1 { margin:.15rem 0; font-size:clamp(1.5rem,3vw,2.15rem); line-height:1.22; text-align:start; }
+.ws-head .eyebrow { color:var(--muted); font-size:.8rem; }
+.ws-brief,.ws-menu,.ws-review details,.req-notes { font-size:.94rem; }
+.ws-page summary,.ws-review summary { cursor:pointer; color:var(--blue); font-weight:600; padding-block:.4rem; }
+.ws-brief p { max-width:75ch; line-height:1.6; margin:.4rem 0; }
+.ws-head-actions { flex:none; flex-wrap:wrap; }
+.ws-menu { position:relative; }
+.ws-menu summary { border:1px solid var(--control-line); min-height:var(--control); border-radius:6px; padding:.45rem .7rem; background:var(--surface); }
+.ws-menu > div { position:absolute; inset-inline-end:0; z-index:4; min-width:9rem; background:var(--surface); border:1px solid var(--line); padding:.3rem; border-radius:6px; }
+.ws-menu a { display:block; padding:.45rem; }
+.ws-page .tabbar { margin-block-end:1rem; }
+.ws-page .tab,.ws-page .mini,.ws-page .button-sm { font-size:.875rem; }
+.ws-page .mini { min-height:var(--compact-control); min-width:var(--compact-control); }
+.ws-page :focus-visible,.ws-review :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.ws-page .artifact:focus,.req-row:focus { outline:2px solid var(--blue); outline-offset:2px; }
+.ws-panel .card-head { align-items:center; margin-block-end:1rem; }
+.baseline-tools { justify-content:space-between; flex-wrap:wrap; }
+.ws-search { display:flex; align-items:center; gap:.55rem; border:1px solid var(--control-line); background:var(--surface); padding-inline:.75rem; border-radius:6px; width:min(30rem,100%); color:var(--muted); }
+.ws-search:focus-within { outline:2px solid var(--blue); }
+.ws-search input { width:100%; min-width:0; padding-block:.6rem; border:0; outline:0!important; background:transparent; color:var(--ink); font:inherit; }
+.result-count,.ws-unmapped,.ws-group-label { color:var(--muted); font-size:.875rem; }
+.req-group { margin-block-start:1.3rem; }
+.req-group h3 { display:flex; gap:.55rem; align-items:center; font-size:1.05rem; margin:0 0 .45rem; }
+.req-group h3 span { font-size:.84rem; color:var(--muted); font-weight:500; }
+.req-row { border-block-start:1px solid var(--line); border-inline-start:3px solid transparent; scroll-margin-block:1rem; }
+.req-row[data-selected=true] { border-inline-start-color:var(--blue); }
+.req-row[data-expanded=true] { background:var(--tint); }
+.req-line { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.75rem; align-items:center; padding:.45rem .55rem; }
+.req-toggle { display:grid; grid-template-columns:auto auto 1fr; gap:.65rem; align-items:center; text-align:start; background:transparent; border:0; padding:.35rem 0; color:var(--ink); font:inherit; cursor:pointer; }
+.req-toggle svg { transform:rotate(-90deg); }
+[dir=rtl] .req-toggle svg { transform:rotate(90deg); }
+.req-toggle[aria-expanded=true] svg { transform:none; }
+.ws-id,.ws-links a,.artifact-id { font:600 .85rem/1.5 ui-monospace,Consolas,monospace; color:var(--blue); white-space:nowrap; }
+.req-name { font-weight:600; font-size:1rem; }
+.req-state { color:var(--muted); display:inline-flex; align-items:center; gap:.25rem; font-size:.875rem; }
+.req-state[data-approved=true] { color:var(--ink); font-weight:700; }
+.req-body { padding:.15rem 1rem .85rem; }
+.req-body p,.req-notes li,.ws-page .artifact-description,.ws-page .criteria,.ws-page .flow-list { font-size:1rem; line-height:1.65; }
+.req-body p { margin:.25rem 0 .5rem; }
+.ws-page .artifact-meta,.ws-page .notice,.ws-page .artifact-meta .pill { font-size:.875rem; }
+.req-notes { border-block-start:1px solid var(--line); margin-block-start:.45rem; }
+.req-notes ul,.ws-group ul { padding-inline-start:1.4rem; }
+.ws-filters { flex-wrap:wrap; margin-block:1rem; }
+.ws-filters button { background:var(--surface); color:var(--ink); border:1px solid var(--control-line); min-height:var(--control); padding:.45rem .8rem; font:inherit; border-radius:6px; cursor:pointer; }
+.ws-filters button[aria-pressed=true] { border-color:var(--blue); color:var(--blue); background:var(--tint); font-weight:700; }
+.ws-trace { width:100%; border-collapse:collapse; text-align:start; font-size:1rem; }
+.ws-trace th,.ws-trace td { padding:.65rem; border-block-end:1px solid var(--line); text-align:start; }
+.ws-trace thead th { color:var(--muted); font-size:.875rem; }
+.ws-trace tbody th { font-weight:500; }
+.ws-trace .ws-id { margin-inline-end:.4rem; }
+.ws-links { flex-wrap:wrap; }
+.ws-links a { text-decoration:underline; text-underline-offset:3px; padding:.2rem; }
+.ws-empty { padding-block:1rem; }
+.ws-review h2 { margin-block:1.7rem .7rem; }
+.ws-review > details,.ws-group { border:1px solid var(--line); padding:.7rem 1rem; border-radius:7px; }
+.ws-review input[type=checkbox] { width:1rem; height:1rem; accent-color:var(--blue); vertical-align:middle; }
+.ws-review label { cursor:pointer; }
+.ws-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr)); gap:.9rem; }
+.ws-group h3 { font-size:1.03rem; line-height:1.45; margin:0; }
+.ws-group-label { margin:.1rem 0; }
+.ws-group dl { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; border-block:1px solid var(--line); padding-block:.7rem; }
+.ws-group dt { color:var(--muted); font-size:.85rem; }
+.ws-group dd { margin:.15rem 0; font-weight:650; }
+.ws-consequence { margin:.35rem 0; font-size:.92rem; }
+.ws-review pre { overflow-wrap:anywhere; }
+@media(max-width:720px) {
+  .ws-head { flex-direction:column; gap:.45rem; }
+  .ws-head-actions { align-self:stretch; }
+  .ws-menu > div { inset-inline-end:auto; inset-inline-start:0; }
+  .ws-page .tabbar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .ws-page .tab { white-space:normal; padding:.45rem .2rem; }
+  .req-line { grid-template-columns:1fr auto; gap:.2rem .4rem; }
+  .req-toggle { grid-column:1/-1; }
+  .req-state { padding-inline-start:1.45rem; }
+  .ws-trace th,.ws-trace td { padding:.5rem .25rem; }
+  .ws-links { gap:.25rem; }
+  .ws-page .artifact-head { flex-wrap:wrap; }
+}

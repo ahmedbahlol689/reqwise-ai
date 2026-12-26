@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import {createElement} from "react";
+import {act,cleanup,fireEvent,render,within} from "@testing-library/react";
+import {afterEach,it,expect,vi} from "vitest";
+import {SpecificationReviewForm} from "./specification-review-form";
+import {SpecificationExport} from "./specification-export";
+vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
+it("confirms the final selection before sending one approval and leaves excluded drafts out",async()=>{
+  Object.defineProperty(HTMLDialogElement.prototype,"showModal",{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
+  Object.defineProperty(HTMLDialogElement.prototype,"close",{configurable:true,value:function(this:HTMLDialogElement){this.open=false;}});
+  let finish!:(r:Response)=>void;
+  const fetch=vi.fn(()=>new Promise<Response>(r=>{finish=r;}));vi.stubGlobal("fetch",fetch);
+  const requirements=[true,false,false].map((approved,i)=>({approved,identifier:"FR-"+i,title:"Title "+i,description:"",criteria:[]}));
+  const ui=render(createElement(SpecificationReviewForm,{projectId:"test",name:"Test",version:"version",options:{requirements,stories:[],overrides:[],groups:[]},history:[]}));
+  fireEvent.click(ui.getByLabelText(/FR-1/));
+  fireEvent.click(ui.getByText("Review approval"));
+  const dlg=within(ui.getByRole("dialog"));
+  for(const [label,count] of [["Included requirements",2],["Excluded requirements",1],["Included from draft",1]])expect(dlg.getByText(label as string,{exact:false}).textContent).toContain("("+count+")");
+  fireEvent.click(dlg.getByText("Cancel"));expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(ui.getByText("Review approval"));const confirm=dlg.getByText("Approve and save edition");
+  act(()=>{confirm.click();confirm.click();});expect(fetch).toHaveBeenCalledTimes(1);
+  expect(JSON.parse((fetch.mock.calls as unknown as [string,RequestInit][])[0][1].body as string).selection.included).toEqual(["FR-0","FR-1"]);
+  await act(async()=>finish(Response.json({id:"new"},{status:201})));expect(ui.getByText("Approved edition saved.")).toBeTruthy();
+});
+it("pins the selected edition during download and distinguishes failure from download handoff",async()=>{
+  const fetch=vi.fn();vi.stubGlobal("fetch",fetch);
+  let finish!:(r:Response)=>void;fetch.mockImplementationOnce(()=>new Promise(r=>{finish=r;}));
+  const ui=render(createElement(SpecificationExport,{projectId:"desk",editions:[{id:"saved-id",createdAt:"2026-12-01T12:00:00Z"}]}));
+  fireEvent.change(ui.getByLabelText("Edition to export"),{target:{value:"saved-id"}});
+  act(()=>{ui.getByText("PDF").click();ui.getByText("Markdown").click();});expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls[0][0]).toContain("review=saved-id");expect((ui.getByLabelText("Edition to export") as HTMLSelectElement).disabled).toBe(true);
+  await act(async()=>finish(new Response("error",{status:500})));expect(ui.getByText(/Export failed/).textContent).toContain("Export failed");
+  fireEvent.change(ui.getByLabelText("Edition to export"),{target:{value:""}});
+  vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+  vi.stubGlobal("URL",class extends URL {static createObjectURL(){return "blob:test"}static revokeObjectURL(){}});
+  fetch.mockResolvedValueOnce(new Response("# Working",{headers:{"content-type":"text/markdown"}}));
+  await act(async()=>fireEvent.click(ui.getByText("Markdown")));expect(fetch.mock.calls[1][0]).toBe("/api/projects/desk/export?format=markdown");
+  expect(ui.getByText(/Download started/).textContent).toContain("Download started · Markdown · Working specification");
+});

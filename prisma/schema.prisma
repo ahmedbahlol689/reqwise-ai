@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum RequirementType {
+  FUNCTIONAL
+  NON_FUNCTIONAL
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum GenerationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+  creationIntents ProjectCreationIntent[]
+
+  @@index([createdAt])
+}
+
+model Project {
+  id                     String         @id @default(uuid()) @db.Uuid
+  ownerId                String         @db.Uuid
+  name                   String
+  description            String         @db.Text
+  objectives             String?        @db.Text
+  scope                  String?        @db.Text
+  targetUsers            String?        @db.Text
+  domain                 String?
+  technologyPreferences  String?        @db.Text
+  status                 ProjectStatus  @default(DRAFT)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  specificationReviews   SpecificationReview[]
+  owner                  User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requirements           Requirement[]
+  userStories            UserStory[]
+  useCases               UseCase[]
+  actors                 Actor[]
+  diagrams               Diagram[]
+  qualityIssues          QualityIssue[]
+  generations            Generation[]
+  traceabilityLinks      TraceabilityLink[]
+
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, status])
+}
+
+model Requirement {
+  id                 String          @id @default(uuid()) @db.Uuid
+  projectId          String          @db.Uuid
+  identifier         String
+  type               RequirementType
+  title              String
+  description        String          @db.Text
+  category           String
+  priority           Priority        @default(MEDIUM)
+  acceptanceCriteria Json            @default("[]")
+  rationale          String?         @db.Text
+  assumptions        Json            @default("[]")
+  isApproved         Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  project            Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  qualityIssues      QualityIssue[]
+  traceabilityLinks  TraceabilityLink[]
+
+  @@unique([projectId, identifier])
+  @@index([projectId, type, isApproved])
+}
+
+model UserStory {
+  id                 String          @id @default(uuid()) @db.Uuid
+  projectId          String          @db.Uuid
+  identifier         String
+  role               String
+  feature            String
+  benefit            String
+  story              String          @db.Text
+  acceptanceCriteria Json            @default("[]")
+  priority           Priority        @default(MEDIUM)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  project            Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  traceabilityLinks  TraceabilityLink[]
+
+  @@unique([projectId, identifier])
+  @@index([projectId, priority])
+}
+
+model UseCase {
+  id                 String          @id @default(uuid()) @db.Uuid
+  projectId          String          @db.Uuid
+  identifier         String
+  name               String
+  primaryActor       String
+  secondaryActors    Json            @default("[]")
+  description        String          @db.Text
+  preconditions      Json            @default("[]")
+  mainFlow           Json            @default("[]")
+  alternativeFlows   Json            @default("[]")
+  exceptionFlows     Json            @default("[]")
+  postconditions     Json            @default("[]")
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  project            Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  traceabilityLinks  TraceabilityLink[]
+
+  @@unique([projectId, identifier])
+  @@index([projectId, primaryActor])
+}
+
+model Actor {
+  id             String   @id @default(uuid()) @db.Uuid
+  projectId      String   @db.Uuid
+  name           String
+  responsibility String   @db.Text
+  isPrimary      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+}
+
+model Diagram {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  name      String
+  type      String   @default("USE_CASE")
+  source    String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, type])
+}
+
+model QualityIssue {
+  generationId String? @db.Uuid
+  relatedIdentifiers Json?
+  @@index([projectId, generationId])
+  id                     String   @id @default(uuid()) @db.Uuid
+  projectId              String   @db.Uuid
+  requirementId          String?  @db.Uuid
+  identifier             String
+  issueType              String
+  severity               Severity
+  explanation            String   @db.Text
+  whyItMatters           String   @db.Text
+  suggestion             String   @db.Text
+  improvedWording        String?  @db.Text
+  evidence               String?  @db.Text
+  createdAt              DateTime @default(now())
+  project                Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement            Requirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, severity])
+  @@index([requirementId])
+}
+
+model Generation {
+  qualityVersion Int?
+  id        String           @id @default(uuid()) @db.Uuid
+  projectId String           @db.Uuid
+  kind      String
+  provider  String
+  model     String?
+  status    GenerationStatus @default(PENDING)
+  error     String?          @db.Text
+  startedAt DateTime         @default(now())
+  completedAt DateTime?
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, kind, startedAt])
+}
+
+model TraceabilityLink {
+  id            String       @id @default(uuid()) @db.Uuid
+  projectId     String       @db.Uuid
+  requirementId String       @db.Uuid
+  userStoryId   String?      @db.Uuid
+  useCaseId     String?      @db.Uuid
+  relation      String       @default("IMPLEMENTS")
+  createdAt     DateTime     @default(now())
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement   Requirement  @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  userStory     UserStory?   @relation(fields: [userStoryId], references: [id], onDelete: Cascade)
+  useCase       UseCase?     @relation(fields: [useCaseId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, requirementId])
+  @@index([userStoryId])
+  @@index([useCaseId])
+}
+
+model SpecificationReview {
+  id         String   @id @default(uuid()) @db.Uuid
+  projectId  String   @db.Uuid
+  reviewerId String   @db.Uuid
+  createdAt  DateTime @default(now())
+  version    String
+  source     Json
+  edition    Json
+  decisions  Json
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectCreationIntent {
+  ownerId     String @db.Uuid
+  key         String @db.Uuid
+  payloadHash String
+  projectId   String @db.Uuid
+  owner       User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, key])
+}
